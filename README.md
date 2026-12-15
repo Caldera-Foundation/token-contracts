@@ -28,7 +28,9 @@ $ MAINNET_RPC_URL=<your_rpc_url> forge test --match-contract CalderaTokenMainnet
 
 These tests are skipped when `MAINNET_RPC_URL` isn't set.
 
-### `CalderaTokenV2.sol` (proposed upgrade)
+### `CalderaTokenV2.sol` (deployed)
+
+Live since block 26302097: the proxy points at `0xFbd4ee3E73744904C5a228262C74d3ed2C5Ec733`.
 
 Inherits `CalderaToken` unchanged and adds owner-only `freeze(account)` and `unfreeze(account)`, plus a public `isFrozen(account)` view. Tokens can't leave a frozen account, by `transfer` or `transferFrom`. A frozen account can still receive tokens, approve, and delegate, and its voting power is unchanged.
 
@@ -37,6 +39,17 @@ The existing storage is unchanged. `isFrozen` takes slot 2, which is empty on ma
 To upgrade, follow the runbook in [`upgrade/README.md`](upgrade/README.md). It covers the deterministic implementation address (`0xFbd4ee3E73744904C5a228262C74d3ed2C5Ec733`), ready-to-import Safe Transaction Builder files for the upgrade and the rollback, a signer checklist with the expected transaction hashes, and post-upgrade checks.
 
 `test/CalderaTokenV2.mainnet.t.sol` replays the exact transactions in those Safe files as the owner Safe on a mainnet fork. It checks that only the implementation slot changes, that existing state is preserved, that freezing works, and that rollback works.
+
+### `CalderaTokenV3.sol` (proposed upgrade)
+
+Inherits `CalderaTokenV2` unchanged and adds owner-only `transferFrozenBalance(account, to)`. It moves the whole balance of a frozen account to `to`, and updates balances, total supply and vote checkpoints as a normal transfer would. The account stays frozen. V3 adds no state and needs no initializer.
+
+Review notes are in [`AUDIT_PREP_V3.md`](AUDIT_PREP_V3.md). To upgrade, follow [`upgrade/UPGRADE-TO-V3.md`](upgrade/UPGRADE-TO-V3.md). `script/UpgradeToV3.s.sol` deploys V3 with CREATE2 at the deterministic address `0x84f8973C3Ef167BD096B6F85d0CA88633195Aee7`. It also writes the Safe Transaction Builder files and prints the signer hashes, which it computes locally. The Safe file and hash helpers live in `script/SafeTxBuilder.sol`, for reuse in later upgrades.
+
+Tests:
+- `test/CalderaTokenV3.t.sol` reruns every V1 and V2 test on V3 and adds the V3 tests.
+- `test/UpgradeToV3.t.sol` checks that the Safe files match the build, and checks the hash code against known answers.
+- `test/CalderaTokenV3.mainnet.t.sol` replays the Safe files on a mainnet fork.
 
 ### `RollupToken.sol`
 

@@ -1,6 +1,6 @@
 # Runbook: upgrade ERA to `CalderaTokenV2`
 
-**Status:** waiting on the audit. Don't execute until the auditors sign off on [`src/CalderaTokenV2.sol`](../src/CalderaTokenV2.sol), SHA-256 `8b0ce024f062a23f98b30e969b1f9ce185063fbac3e0db65651b9ea482e6a36f`.
+**Status:** executed. The proxy points at V2 since block 26302097 (Safe nonce 22, tx `0x8bca826e1e0105893afd7baeb281cf8978ce6d4d7877fec47693b532122091c9`). The audited source was [`src/CalderaTokenV2.sol`](../src/CalderaTokenV2.sol), SHA-256 `8b0ce024f062a23f98b30e969b1f9ce185063fbac3e0db65651b9ea482e6a36f`. The next upgrade is [`UPGRADE-TO-V3.md`](UPGRADE-TO-V3.md).
 
 | | Address |
 |---|---|

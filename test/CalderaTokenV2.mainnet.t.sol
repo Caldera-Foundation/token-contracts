@@ -20,6 +20,9 @@ import {
 ///         existing state is untouched, freezing works, and rollback works. Skipped unless `MAINNET_RPC_URL` is set.
 contract CalderaTokenV2MainnetTest is Test {
     CalderaTokenV2 internal constant TOKEN = CalderaTokenV2(0xE2AD0BF751834f2fbdC62A41014f84d67cA1de2A);
+    // V2 went live at block 26302097 (Safe nonce 22, tx 0x8bca826e…). These tests replay the V2 upgrade,
+    // so they fork the block before it, when the proxy was still on V1. That needs an archive RPC.
+    uint256 internal constant LAST_V1_BLOCK = 26302096;
     bytes32 internal constant IMPLEMENTATION_SLOT = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
 
     // Deployer, owner Safe, and a few holders seen in recent transfers
@@ -44,7 +47,7 @@ contract CalderaTokenV2MainnetTest is Test {
         if (bytes(rpcUrl).length == 0) {
             vm.skip(true);
         } else {
-            vm.createSelectFork(rpcUrl);
+            vm.createSelectFork(rpcUrl, LAST_V1_BLOCK);
             owner = TOKEN.owner();
             implementation = CalderaTokenV2(_deployImplementation());
             _;

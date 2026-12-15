@@ -12,7 +12,7 @@ contract CalderaTokenV2Test is CalderaTokenTest {
 
     address internal recipient = makeAddr("recipient");
 
-    function setUp() public override {
+    function setUp() public virtual override {
         super.setUp();
         CalderaTokenV2 implementation = new CalderaTokenV2();
         vm.prank(owner);

@@ -4,6 +4,7 @@ pragma solidity ^0.8.26;
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {Test} from "forge-std/Test.sol";
 import {CalderaToken} from "../src/CalderaToken.sol";
+import {V2_IMPLEMENTATION} from "../script/UpgradeToV3.s.sol";
 
 /// @notice Checks that this repo, built with the settings in `foundry.toml`, produces exactly the
 ///         code running on mainnet for the ERA token proxy and implementation (including the
@@ -12,6 +13,9 @@ import {CalderaToken} from "../src/CalderaToken.sol";
 contract CalderaTokenMainnetTest is Test {
     address internal constant PROXY = 0xE2AD0BF751834f2fbdC62A41014f84d67cA1de2A;
     address internal constant IMPLEMENTATION = 0x1a91cAf199a6B309d9C74a9b43AeD8C6674D6e43;
+    // What the proxy points at today. V2 since block 26302097 (Safe nonce 22, tx 0x8bca826e…);
+    // update this after each upgrade.
+    address internal constant LIVE_IMPLEMENTATION = V2_IMPLEMENTATION;
 
     // ERC-1967 implementation slot: bytes32(uint256(keccak256("eip1967.proxy.implementation")) - 1)
     bytes32 internal constant IMPLEMENTATION_SLOT = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
@@ -28,7 +32,7 @@ contract CalderaTokenMainnetTest is Test {
 
     function testProxyPointsAtImplementation() public onMainnetFork {
         address current = address(uint160(uint256(vm.load(PROXY, IMPLEMENTATION_SLOT))));
-        assertEq(current, IMPLEMENTATION, "proxy implementation changed; update the baseline");
+        assertEq(current, LIVE_IMPLEMENTATION, "proxy implementation changed; update the baseline");
     }
 
     function testImplementationBytecodeMatchesMainnet() public onMainnetFork {
