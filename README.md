@@ -4,7 +4,43 @@ Caldera Foundation token contracts.
 
 See `Zellic_audit_report.pdf` for audit report.
 
+### `CalderaToken.sol` (deployed)
+
+The ERA token as deployed on Ethereum mainnet. Use this file as the starting point for upgrades.
+
+| | Address |
+|---|---|
+| Proxy (`ERC1967Proxy`) | [`0xe2ad0bf751834f2fbdc62a41014f84d67ca1de2a`](https://etherscan.io/token/0xe2ad0bf751834f2fbdc62a41014f84d67ca1de2a) |
+| Implementation (`CalderaToken`) | [`0x1a91cAf199a6B309d9C74a9b43AeD8C6674D6e43`](https://etherscan.io/address/0x1a91cAf199a6B309d9C74a9b43AeD8C6674D6e43) |
+
+The source is copied verbatim from the [Sourcify verification](https://sourcify.dev/#/lookup/0x1a91cAf199a6B309d9C74a9b43AeD8C6674D6e43). With the compiler settings in `foundry.toml`, it compiles to exactly the bytecode on mainnet. Don't edit it, even for formatting, because any change alters the metadata hash. Put new versions in a new file instead.
+
+Differences from `RollupToken.sol`:
+
+- Ownership uses `Ownable2StepUpgradeable`: a new owner must call `acceptOwnership()`.
+- It was deployed behind `CalderaTokenPlaceholder` (to mine a vanity proxy address), then upgraded and set up in one `upgradeToAndCall` using `reinitialize(...)` (`reinitializer(2)`). That call minted `airdropSupply` to `airdropVault` and `lockedSupply` to `tx.origin`. Any initializer in the next upgrade must use `reinitializer(3)` or higher.
+
+To check that the build still matches mainnet:
+
+```shell
+$ MAINNET_RPC_URL=<your_rpc_url> forge test --match-contract CalderaTokenMainnetTest
+```
+
+These tests are skipped when `MAINNET_RPC_URL` isn't set.
+
+### `CalderaTokenV2.sol` (proposed upgrade)
+
+Inherits `CalderaToken` unchanged and adds owner-only `freeze(account)` and `unfreeze(account)`, plus a public `isFrozen(account)` view. Tokens can't leave a frozen account, by `transfer` or `transferFrom`. A frozen account can still receive tokens, approve, and delegate, and its voting power is unchanged.
+
+The existing storage is unchanged. `isFrozen` takes slot 2, which is empty on mainnet, so the upgrade needs no initializer. Later versions should inherit from `CalderaTokenV2` so slot 2 stays reserved.
+
+To upgrade, follow the runbook in [`upgrade/README.md`](upgrade/README.md). It covers the deterministic implementation address (`0xFbd4ee3E73744904C5a228262C74d3ed2C5Ec733`), ready-to-import Safe Transaction Builder files for the upgrade and the rollback, a signer checklist with the expected transaction hashes, and post-upgrade checks.
+
+`test/CalderaTokenV2.mainnet.t.sol` replays the exact transactions in those Safe files as the owner Safe on a mainnet fork. It checks that only the implementation slot changes, that existing state is preserved, that freezing works, and that rollback works.
+
 ### `RollupToken.sol`
+
+Pre-deployment version of the token, kept for reference. It isn't what's deployed on mainnet (see above).
 
 Upgradeable ERC20 token with voting and delegation (via `ERC20Votes`) and gasless approvals (via `ERC20Permit`). Also allows a configurable amount of inflation annually, up to owner's discretion. Based on [$ENS](https://etherscan.io/token/0xc18360217d8f7ab5e7c516566761ea12ce7f9d72).
 
